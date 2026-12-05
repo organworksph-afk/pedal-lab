@@ -7,6 +7,7 @@
  */
 import {
   Accidental as VFAccidental,
+  Annotation,
   BarlineType,
   Beam,
   Dot,
@@ -49,6 +50,26 @@ export interface EngravedMeasure {
   bottom: number;
 }
 
+export interface EngravedStave {
+  stave: Stave;
+  part: number;
+  staff: number;
+  measure: number;
+  system: number;
+  clef: Clef;
+}
+
+export interface EngravedEvent {
+  id: string;
+  note: StaveNote;
+  part: number;
+  staff: number;
+  voice: number;
+  measure: number;
+  index: number;
+  onset: number;
+}
+
 export interface EngravedScore {
   width: number;
   height: number;
@@ -62,6 +83,8 @@ export interface EngravedScore {
   notesById: ReadonlyMap<string, StaveNote>;
   measures: EngravedMeasure[];
   systemCount: number;
+  staveInfos: EngravedStave[];
+  events: EngravedEvent[];
 }
 
 const REST_KEY: Readonly<Record<Clef, string>> = {
@@ -70,6 +93,9 @@ const REST_KEY: Readonly<Record<Clef, string>> = {
   alto: 'c/4',
   tenor: 'a/3',
 };
+/** Rest positions when two voices share a staff: voice 1 high, voice 2 low. */
+const REST_KEY_UP: Readonly<Record<Clef, string>> = { treble: 'd/5', bass: 'f/3', alto: 'e/4', tenor: 'c/4' };
+const REST_KEY_DOWN: Readonly<Record<Clef, string>> = { treble: 'g/4', bass: 'b/2', alto: 'a/3', tenor: 'f/3' };
 
 const MEASURE_PADDING = 24;
 
@@ -83,6 +109,7 @@ const vexKey = (p: Pitch): string => `${p.step.toLowerCase()}/${p.octave}`;
 interface BuiltEvent {
   event: NoteEvent;
   note: StaveNote;
+  onset: number;
   /** Pitches in the bottom-to-top order the note was built with. */
   sorted: Pitch[];
 }
@@ -108,11 +135,15 @@ function buildVoice(
   const wholeMeasureRest =
     events.length === 1 && events[0]?.isRest === true && events[0].durationTicks === attrs.capacityTicks;
 
+  let clock = 0;
   const built: BuiltEvent[] = events.map((event, e) => {
+    const onset = clock;
+    clock += event.durationTicks;
     if (event.isRest) {
       const d = wholeMeasureRest ? { type: 'w' as const, dots: 0 as const } : toWrittenDuration(event);
+      const restKey = multi ? (voiceIndex % 2 === 0 ? REST_KEY_UP : REST_KEY_DOWN)[clef] : REST_KEY[clef];
       const note = new StaveNote({
-        keys: [REST_KEY[clef]],
+        keys: [restKey],
         duration: `${d.type}r`,
         dots: d.dots,
         clef,
@@ -121,7 +152,7 @@ function buildVoice(
       for (let i = 0; i < d.dots; i++) Dot.buildAndAttach([note], { all: true });
       note.setAttribute('id', event.id);
       notesById.set(event.id, note);
-      return { event, note, sorted: [] };
+      return { event, note, sorted: [], onset };
     }
 
     if (event.pitches.length === 0) throw new Error(`Note ${event.id} has no pitches and is not a rest`);
@@ -142,9 +173,15 @@ function buildVoice(
       if (acc) note.addModifier(new VFAccidental(acc), i);
     });
     for (let i = 0; i < d.dots; i++) Dot.buildAndAttach([note], { all: true });
+    (event.lyrics ?? []).forEach((syllable) => {
+      const ann = new Annotation(syllable || ' ');
+      ann.setVerticalJustification(Annotation.VerticalJustify.BOTTOM);
+      ann.setFont('Georgia', 12);
+      note.addModifier(ann, 0);
+    });
     note.setAttribute('id', event.id);
     notesById.set(event.id, note);
-    return { event, note, sorted };
+    return { event, note, sorted, onset };
   });
 
   const notes = built.map((b) => b.note);
@@ -222,10 +259,12 @@ function validate(score: Score): number {
 
 export function scoreToVexFlow(score: Score, layout: LayoutOptions): EngravedScore {
   const measureCount = validate(score);
-  const staffGap = layout.staffGap ?? 100;
+  let verses = 0;
+  for (const p of score.parts) for (const m of p.measures) for (const sm of m.staves) for (const v of sm.voices) for (const e of v) verses = Math.max(verses, e.lyrics?.length ?? 0);
+  const staffGap = layout.staffGap ?? 100 + verses * 20;
   const systemGap = layout.systemGap ?? 50;
   const margin = layout.margin ?? 20;
-  const firstIndent = layout.firstIndent ?? 70;
+  const firstIndent = layout.firstIndent ?? 96;
   const notesById = new Map<string, StaveNote>();
 
   const partAttrs: MeasureAttributes[][] = score.parts.map((p: Part) => resolveAttributes(p));
@@ -335,6 +374,8 @@ export function scoreToVexFlow(score: Score, layout: LayoutOptions): EngravedSco
   const beams: Beam[] = [];
   const tuplets: Tuplet[] = [];
   const measures: EngravedMeasure[] = [];
+  const staveInfos: EngravedStave[] = [];
+  const eventsOut: EngravedEvent[] = [];
   const isLastMeasure = (i: number): boolean => i === measureCount - 1;
 
   // For ties: every built event in order, per part/staff/voice.
@@ -364,16 +405,19 @@ export function scoreToVexFlow(score: Score, layout: LayoutOptions): EngravedSco
             if (a.keyChanged) stave.addKeySignature(a.keySignature);
             if (a.timeChanged) stave.addTimeSignature(timeString(a.timeSignature));
           }
+          const braced = part.staves.some((x) => x.braceGroup !== undefined) && staffDef.braceGroup !== undefined;
           if (head && sysIndex === 0 && si === 0) {
-            stave.setText(part.name, Modifier.Position.LEFT, { shift_x: 12 });
+            stave.setText(part.name, Modifier.Position.LEFT, { shift_x: braced ? 26 : 12 });
           }
           if (head && sysIndex === 0 && staffDef.name && si > 0) {
-            stave.setText(staffDef.name, Modifier.Position.LEFT, { shift_x: 12 });
+            stave.setText(staffDef.name, Modifier.Position.LEFT, { shift_x: braced ? 26 : 12 });
           }
+          if (head && sysIndex > 0 && row === 0) stave.setMeasure(col.index + 1);
           if (isLastMeasure(col.index)) stave.setEndBarType(BarlineType.END);
           staves.push(stave);
           colStaves.push(stave);
           staveBySlot.set(slot, stave);
+          staveInfos.push({ stave, part: pi, staff: si, measure: col.index, system: sysIndex, clef: slot.clef });
           row++;
         });
       });
@@ -395,7 +439,10 @@ export function scoreToVexFlow(score: Score, layout: LayoutOptions): EngravedSco
           tuplets.push(...bv.tuplets);
           const key = `${slot.partIndex}:${slot.staffIndex}:${vi}`;
           const seq = sequences.get(key) ?? [];
-          for (const be of bv.events) seq.push({ ...be, system: sysIndex });
+          bv.events.forEach((be, index) => {
+            seq.push({ ...be, system: sysIndex });
+            eventsOut.push({ id: be.event.id, note: be.note, part: slot.partIndex, staff: slot.staffIndex, voice: vi, measure: col.index, index, onset: be.onset });
+          });
           sequences.set(key, seq);
         });
       }
@@ -486,6 +533,8 @@ export function scoreToVexFlow(score: Score, layout: LayoutOptions): EngravedSco
     notesById,
     measures,
     systemCount: systems.length,
+    staveInfos,
+    events: eventsOut,
   };
 }
 

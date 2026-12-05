@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { app, BrowserWindow, shell } from 'electron';
+import { app, BrowserWindow, session, shell } from 'electron';
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -35,6 +35,10 @@ function createWindow(): void {
 }
 
 void app.whenReady().then(() => {
+  // Allow Web MIDI (keyboard / pedalboard input); refuse every other permission.
+  session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) => {
+    callback(permission === 'midi');
+  });
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

@@ -49,6 +49,8 @@ export interface NoteEvent {
   tieStart?: boolean;
   /** Tied from the previous event in the same staff and voice. */
   tieEnd?: boolean;
+  /** Lyric syllable per verse (index 0 = verse 1). End a syllable with '-' to hyphenate. */
+  lyrics?: string[];
 }
 
 export interface TimeSignature {
@@ -83,6 +85,8 @@ export interface Staff {
   clef: Clef;
   /** Adjacent staves of a part that share a braceGroup are joined with a brace. */
   braceGroup?: string;
+  /** Playable range as MIDI note numbers, for out-of-range warnings. */
+  range?: { low: number; high: number };
 }
 
 export interface Part {

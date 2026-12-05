@@ -29,26 +29,30 @@ jobs:
         working-directory: score-app
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
-        run: npm install --no-audit --no-fund
+        run: npm install --no-audit --no-fund 2>&1 | tail -n 30 | tee ../install.log; exit ${PIPESTATUS[0]}
+        shell: bash
         continue-on-error: true
 
       - name: Typecheck
         if: steps.install.outcome == 'success'
         working-directory: score-app
-        run: npm run typecheck
+        run: npm run typecheck 2>&1 | tee ../typecheck.log; exit ${PIPESTATUS[0]}
+        shell: bash
         continue-on-error: true
 
       - name: Unit tests
         if: steps.install.outcome == 'success'
         working-directory: score-app
-        run: npm test
+        run: npx vitest run --reporter=verbose 2>&1 | tee ../tests.log; exit ${PIPESTATUS[0]}
+        shell: bash
         continue-on-error: true
 
       - name: Build score app for the web
         id: build_web
         if: steps.install.outcome == 'success'
         working-directory: score-app
-        run: npm run build:web
+        run: npm run build:web 2>&1 | tee ../build.log; exit ${PIPESTATUS[0]}
+        shell: bash
         continue-on-error: true
 
       - name: Assemble site
@@ -65,6 +69,17 @@ jobs:
               '<h1>Score maker is being rebuilt</h1><p>The last build failed. Check the Actions tab on GitHub.</p>' \
               '<p><a style="color:#5fd3b5" href="../">Back to Pedal Lab</a></p></body>' > _site/score/index.html
           fi
+
+      - name: Build report
+        run: |
+          {
+            echo "Build report for ${GITHUB_SHA}"
+            echo "install: ${{ steps.install.outcome }}"
+            echo "build:   ${{ steps.build_web.outcome }}"
+            for f in typecheck tests build install; do
+              echo; echo "===== $f ====="; cat "$f.log" 2>/dev/null || echo "(not run)"
+            done
+          } | sed 's/\x1b\[[0-9;]*m//g' > _site/score/build-report.txt
 
       - uses: actions/configure-pages@v5
 

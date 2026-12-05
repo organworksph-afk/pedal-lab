@@ -46,6 +46,11 @@ Nothing in `src/core` imports Electron. File access goes through the `ScoreStora
 ## Milestones
 
 - [x] 1. Scaffolding and rendering a static score
-- [ ] 2. Selection cursor and keyboard step entry
-- [ ] 3. Tone.js playback with a moving playhead
-- [ ] 4. Undo/redo, save/load, MusicXML and MIDI export
+- [x] 2. Selection cursor, keyboard/mouse/drag-and-drop/MIDI step entry, rest padding
+- [x] 3. Tone.js playback (GrandOrgue pipe samples) with a moving playhead
+- [x] 4. Undo/redo, autosave, JSON save/load, MusicXML import/export, MIDI export, print/PDF
+- [x] Smart tools: auto-harmonize (SATB), range check, smart octave, auto split/tie, auto measures
+
+## Not built yet
+
+Real-time recording (HyperScribe-style), microphone input, scanning, linked parts, slurs/hairpins/dynamics/articulations, chord symbols, tablature, percussion maps, scripting.

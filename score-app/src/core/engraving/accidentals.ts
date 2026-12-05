@@ -1,46 +1,10 @@
-import type { Accidental, NoteEvent, Pitch, PitchStep } from '../model/types';
+import type { NoteEvent } from '../model/types';
 import { keyAlterations } from '../model/keys';
 import { onsets } from '../model/ticks';
+import { accidentalForAlter, soundingAlter, type PrintedAccidental } from '../model/pitch';
 
-export type PrintedAccidental = Exclude<Accidental, null>;
-
-export function alterOf(acc: Accidental): number | null {
-  switch (acc) {
-    case '#': return 1;
-    case 'b': return -1;
-    case 'n': return 0;
-    case '##': return 2;
-    case 'bb': return -2;
-    default: return null;
-  }
-}
-
-export function accidentalForAlter(alter: number): PrintedAccidental {
-  switch (alter) {
-    case 1: return '#';
-    case -1: return 'b';
-    case 2: return '##';
-    case -2: return 'bb';
-    case 0: return 'n';
-    default: throw new Error(`Alteration ${alter} has no accidental`);
-  }
-}
-
-/** Semitone alteration the pitch actually sounds with, given the key. */
-export function soundingAlter(p: Pitch, keyAlters: Readonly<Record<PitchStep, number>>): number {
-  return alterOf(p.accidental) ?? keyAlters[p.step];
-}
-
-const STEP_INDEX: Readonly<Record<PitchStep, number>> = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 };
-
-/** Diatonic position, for sorting chord tones bottom to top. */
-export function diatonicIndex(p: Pitch): number {
-  return p.octave * 7 + STEP_INDEX[p.step];
-}
-
-export function sortPitches(pitches: readonly Pitch[]): Pitch[] {
-  return [...pitches].sort((a, b) => diatonicIndex(a) - diatonicIndex(b));
-}
+export { alterOf, accidentalForAlter, soundingAlter, diatonicIndex, sortPitches } from '../model/pitch';
+export type { PrintedAccidental } from '../model/pitch';
 
 /**
  * Which accidental to print on every pitch of one staff in one measure.
