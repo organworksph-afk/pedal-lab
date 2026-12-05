@@ -112,10 +112,10 @@ export class PlaybackEngine {
   }
 
   /** Short sound when a note is entered or dragged. */
-  preview(midi: number, instrument: string, isPedal: boolean): void {
+  preview(midi: number, instrument: string, isPedal: boolean, seconds = 0.45): void {
     if (this.playing || this.sound === 'none') return;
     const v = this.voiceFor({ part: 0, staff: 0, channel: 0, instrument }, isPedal);
-    v?.trigger(midi, 0.45, Tone.now() + 0.01, 0.7);
+    v?.trigger(midi, seconds, Tone.now() + 0.01, 0.7);
   }
 
   isPlaying(): boolean {

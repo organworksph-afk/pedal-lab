@@ -34,6 +34,9 @@ interface ScoreViewProps {
   onSelect: (id: string, cursor: Cursor) => void;
   onDragPitch: (id: string, steps: number) => void;
   onDrop: (item: PaletteItem, pos: PlacePos | null, noteId: string | null) => void;
+  /** When set, hovering plays the pitch under the pointer (nothing is written). */
+  hoverSound: boolean;
+  onHover: (pos: PlacePos) => void;
 }
 
 interface Overlay {
@@ -62,6 +65,7 @@ export const ScoreView = forwardRef<ScoreViewHandle, ScoreViewProps>(function Sc
   const [error, setError] = useState<string | null>(null);
   const [overlay, setOverlay] = useState<Overlay | null>(null);
   const [renderTick, setRenderTick] = useState(0);
+  const lastHoverRef = useRef<string>('');
 
   useEffect(() => {
     const frame = frameRef.current;
@@ -294,9 +298,18 @@ export const ScoreView = forwardRef<ScoreViewHandle, ScoreViewProps>(function Sc
       setOverlay({ x: x + 14, y: y - 10, text: props.dragLabel(drag.id, steps) });
       return;
     }
-    if (mode === 'write') {
+    if (mode === 'write' || props.hoverSound) {
       const pos = posAt(x, y);
       setOverlay(pos ? { x: x + 14, y: y - 10, text: props.pitchLabel(pos.pitch, pos.cursor.part, pos.cursor.measure) } : null);
+      if (pos && props.hoverSound && ev.buttons === 0) {
+        const key = `${pos.cursor.part}:${pos.cursor.staff}:${pos.pitch.step}${pos.pitch.octave}`;
+        if (key !== lastHoverRef.current) {
+          lastHoverRef.current = key;
+          props.onHover(pos);
+        }
+      } else if (!pos) {
+        lastHoverRef.current = '';
+      }
     } else if (overlay) {
       setOverlay(null);
     }
@@ -348,11 +361,12 @@ export const ScoreView = forwardRef<ScoreViewHandle, ScoreViewProps>(function Sc
         </div>
       )}
       <div
-        className={`score-stage mode-${mode}`}
+        className={`score-stage mode-${mode}${props.hoverSound ? ' hover-sound' : ''}`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerLeave={() => {
+          lastHoverRef.current = '';
           if (!dragRef.current) setOverlay(null);
         }}
         onDragOver={onDragOver}

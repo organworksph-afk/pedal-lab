@@ -100,6 +100,7 @@ kbd { font: 600 10px ui-monospace, Menlo, monospace; border: 1px solid var(--lin
 .score-frame { width: 100%; }
 .score-stage { position: relative; touch-action: none; }
 .score-stage.mode-write { cursor: crosshair; }
+.score-stage.hover-sound { cursor: cell; }
 .score-canvas svg { display: block; }
 .score-error { background: #fdecea; color: #8a2a1e; border: 1px solid #f0b8ae; border-radius: 6px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px; }
 .caret { position: absolute; width: 3px; border-radius: 2px; background: var(--mintd); box-shadow: 0 0 0 3px rgba(47, 158, 132, 0.18); pointer-events: none; display: none; animation: blink 1.1s steps(2, start) infinite; }

@@ -34,6 +34,15 @@ import { KEY_TO_TICKS, durationName, type PaletteItem } from './palette';
 import './styles.css';
 
 const AUTOSAVE_KEY = 'owph.score.autosave.v1';
+const HOVER_KEY = 'owph.hoverSound';
+
+function loadHover(): boolean {
+  try {
+    return localStorage.getItem(HOVER_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 function loadInitial(): Score {
   try {
@@ -64,6 +73,7 @@ export function App() {
   const [playing, setPlaying] = useState(false);
   const [dialog, setDialog] = useState<null | 'new' | 'help'>(null);
   const [midiState, setMidiState] = useState<'off' | 'on' | 'blocked' | 'none'>('off');
+  const [hoverSound, setHoverSound] = useState<boolean>(loadHover);
   const engineRef = useRef<PlaybackEngine | null>(null);
   const viewRef = useRef<ScoreViewHandle>(null);
   const storage = useMemo(() => getStorage(), []);
@@ -120,14 +130,27 @@ export function App() {
     return p?.instrument === 'church_organ' && p.staves.length === 3 && staff === 2;
   };
 
-  const preview = (pitches: readonly Pitch[], part: number, staff: number, measure: number): void => {
+  const preview = (pitches: readonly Pitch[], part: number, staff: number, measure: number, seconds?: number): void => {
     const p = scoreRef.current.parts[part];
     if (!p || pitches.length === 0) return;
     const key = keyAt(scoreRef.current, part, measure);
     const e = engine();
     void e.ensureStarted().then(() => {
-      for (const pitch of pitches) e.preview(pitchToMidi(pitch, key), p.instrument, isPedal(part, staff));
+      for (const pitch of pitches) e.preview(pitchToMidi(pitch, key), p.instrument, isPedal(part, staff), seconds);
     });
+  };
+
+  /** Turning hover sound on is a click, which is what browsers need before audio may start. */
+  const toggleHover = (): void => {
+    const next = !hoverSound;
+    setHoverSound(next);
+    try {
+      localStorage.setItem(HOVER_KEY, next ? '1' : '0');
+    } catch {
+      /* ignore */
+    }
+    if (next) void engine().ensureStarted();
+    setMessage(next ? 'Hover sound on: move over the staff to hear notes. Nothing is written until you click.' : 'Hover sound off.');
   };
 
   const target = (): string | null => selectedId;
@@ -441,6 +464,7 @@ export function App() {
       if (k === 'Backspace' || k === 'Delete') { e.preventDefault(); deleteTarget(); return; }
       if (k === 'Escape') { setSelectedId(null); return; }
       if (lower === 'v') { setVoice((v) => (v === 0 ? 1 : 0)); return; }
+      if (lower === 'h') { toggleHover(); return; }
       if (lower === 'w') { setMode('write'); return; }
       if (lower === 's') { setMode('select'); return; }
       if (k === '?') { setDialog('help'); return; }
@@ -509,6 +533,9 @@ export function App() {
           <button className={`play ${playing ? 'on' : ''}`} onClick={() => void play()} title="Play from the cursor's measure (Space)">
             {playing ? '■ Stop' : '▶ Play'}
           </button>
+          <button className={hoverSound ? 'on' : ''} onClick={toggleHover} aria-pressed={hoverSound} title="Hear notes as you move over the staff, without writing them (H)">
+            {hoverSound ? '🔊 Hover' : '🔈 Hover'}
+          </button>
           <button className={midiState === 'on' ? 'on' : ''} onClick={() => void connectMidi()} title="Write notes from a MIDI keyboard or pedalboard">
             MIDI in
           </button>
@@ -552,6 +579,8 @@ export function App() {
                 if (ref) preview(ref.event.pitches, ref.part, ref.staff, ref.measure);
               }}
               onDrop={onDrop}
+              hoverSound={hoverSound}
+              onHover={(pos) => preview([pos.pitch], pos.cursor.part, pos.cursor.staff, pos.cursor.measure, 0.35)}
             />
           </section>
         </main>
@@ -597,6 +626,7 @@ export function App() {
         <span>{entry.rest ? 'Rest' : 'Note'}: {durationName(entryTicks)}</span>
         <span>Voice {voice + 1}</span>
         <span>Measure {cursor.measure + 1}, beat {beat}</span>
+        {hoverSound && <span className="pill write">🔊 Hover sound</span>}
         {issues.length > 0 && <span className="warn">{issues.length} out of range</span>}
         {message && <span className="msg" role="status">{message}</span>}
         <span className="hint">Type A–G · 1–7 lengths · ? for help</span>

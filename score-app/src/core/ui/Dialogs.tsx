@@ -127,6 +127,7 @@ const SHORTCUTS: Array<[string, string]> = [
   ['Backspace', 'Delete'],
   ['V', 'Switch voice 1 / 2'],
   ['W / S', 'Write tool / Select tool'],
+  ['H', 'Hover sound on / off (hear notes without writing them)'],
   ['Space', 'Play / stop'],
   ['Ctrl + Z / Ctrl + Shift + Z', 'Undo / redo'],
   ['Ctrl + S / Ctrl + O', 'Save / open'],
