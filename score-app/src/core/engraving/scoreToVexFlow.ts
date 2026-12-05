@@ -96,6 +96,8 @@ const REST_KEY: Readonly<Record<Clef, string>> = {
 /** Rest positions when two voices share a staff: voice 1 high, voice 2 low. */
 const REST_KEY_UP: Readonly<Record<Clef, string>> = { treble: 'd/5', bass: 'f/3', alto: 'e/4', tenor: 'c/4' };
 const REST_KEY_DOWN: Readonly<Record<Clef, string>> = { treble: 'g/4', bass: 'b/2', alto: 'a/3', tenor: 'f/3' };
+/** A whole rest hangs from the 4th line, one step above the middle line. */
+const WHOLE_REST_KEY: Readonly<Record<Clef, string>> = { treble: 'd/5', bass: 'f/3', alto: 'e/4', tenor: 'c/4' };
 
 const MEASURE_PADDING = 24;
 
@@ -141,7 +143,11 @@ function buildVoice(
     clock += event.durationTicks;
     if (event.isRest) {
       const d = wholeMeasureRest ? { type: 'w' as const, dots: 0 as const } : toWrittenDuration(event);
-      const restKey = multi ? (voiceIndex % 2 === 0 ? REST_KEY_UP : REST_KEY_DOWN)[clef] : REST_KEY[clef];
+      const restKey = multi
+        ? (voiceIndex % 2 === 0 ? REST_KEY_UP : REST_KEY_DOWN)[clef]
+        : d.type === 'w'
+          ? WHOLE_REST_KEY[clef]
+          : REST_KEY[clef];
       const note = new StaveNote({
         keys: [restKey],
         duration: `${d.type}r`,
@@ -407,10 +413,10 @@ export function scoreToVexFlow(score: Score, layout: LayoutOptions): EngravedSco
           }
           const braced = part.staves.some((x) => x.braceGroup !== undefined) && staffDef.braceGroup !== undefined;
           if (head && sysIndex === 0 && si === 0) {
-            stave.setText(part.name, Modifier.Position.LEFT, { shift_x: braced ? 26 : 12 });
+            stave.setText(part.name, Modifier.Position.LEFT, { shift_x: braced ? -16 : 0 });
           }
           if (head && sysIndex === 0 && staffDef.name && si > 0) {
-            stave.setText(staffDef.name, Modifier.Position.LEFT, { shift_x: braced ? 26 : 12 });
+            stave.setText(staffDef.name, Modifier.Position.LEFT, { shift_x: braced ? -16 : 0 });
           }
           if (head && sysIndex > 0 && row === 0) stave.setMeasure(col.index + 1);
           if (isLastMeasure(col.index)) stave.setEndBarType(BarlineType.END);

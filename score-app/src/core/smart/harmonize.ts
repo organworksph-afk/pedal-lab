@@ -129,7 +129,7 @@ function voiceChord(
   const thirdTone = tones.find((x) => x.d === third);
   const basses = [
     ...(rootTone ? candidates(RANGE.b[0], RANGE.b[1], [rootTone]) : []),
-    ...(thirdTone && bassDeg === root && !final ? candidates(RANGE.b[0], RANGE.b[1], [thirdTone]) : []),
+    ...(thirdTone && bassDeg === root ? candidates(RANGE.b[0], RANGE.b[1], [thirdTone]) : []),
   ];
   const alts = candidates(RANGE.a[0], Math.min(RANGE.a[1], sop - 1), tones);
   const tens = candidates(RANGE.t[0], RANGE.t[1], tones);
@@ -143,7 +143,7 @@ function voiceChord(
       for (const t of tens) {
         if (t.m > a.m || t.m < b.m) continue;
         let cost = Math.abs(a.m - ref.a) + Math.abs(t.m - ref.t) + 0.6 * Math.abs(b.m - ref.b);
-        if (b.d !== bassDeg) cost += prev ? 6 : 16; // inversion (never to open)
+        if (b.d !== bassDeg) cost += !prev ? 16 : final ? 40 : 6; // inversion: rare at the start, last resort at the end
         if (a.m === t.m) cost += 8;
         if (t.m === b.m) cost += 10;
         if (b.m > 55) cost += (b.m - 55) * 1.5;
