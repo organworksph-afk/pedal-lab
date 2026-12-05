@@ -144,8 +144,12 @@ kbd { font: 600 10px ui-monospace, Menlo, monospace; border: 1px solid var(--lin
 
 /* ---------- narrow screens ---------- */
 @media (max-width: 1000px) {
-  .layout { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; overflow-y: auto; }
+  .app { height: auto; min-height: 100%; }
+  .layout { display: block; }
   body { overflow: auto; }
+  .workspace { overflow: visible; }
+  .topbar { flex-wrap: wrap; }
+  .status { position: sticky; bottom: 0; }
   .palette { border-right: 0; border-bottom: 1px solid var(--line); display: flex; gap: 14px; overflow-x: auto; }
   .pal-group { min-width: 200px; margin-bottom: 0; }
   .inspector { border-left: 0; border-top: 1px solid var(--line); }
