@@ -1,0 +1,83 @@
+name: Deploy website
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install score app
+        id: install
+        working-directory: score-app
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+        run: npm install --no-audit --no-fund
+        continue-on-error: true
+
+      - name: Typecheck
+        if: steps.install.outcome == 'success'
+        working-directory: score-app
+        run: npm run typecheck
+        continue-on-error: true
+
+      - name: Unit tests
+        if: steps.install.outcome == 'success'
+        working-directory: score-app
+        run: npm test
+        continue-on-error: true
+
+      - name: Build score app for the web
+        id: build_web
+        if: steps.install.outcome == 'success'
+        working-directory: score-app
+        run: npm run build:web
+        continue-on-error: true
+
+      - name: Assemble site
+        run: |
+          mkdir -p _site
+          cp index.html README.md .nojekyll _site/
+          cp -r samples _site/samples
+          if [ -d score-app/dist-web ] && [ "${{ steps.build_web.outcome }}" = "success" ]; then
+            cp -r score-app/dist-web _site/score
+          else
+            mkdir -p _site/score
+            printf '%s\n' '<!doctype html><meta charset="utf-8"><title>Score maker</title>' \
+              '<body style="font-family:system-ui;background:#0b1214;color:#e5eeeb;padding:40px">' \
+              '<h1>Score maker is being rebuilt</h1><p>The last build failed. Check the Actions tab on GitHub.</p>' \
+              '<p><a style="color:#5fd3b5" href="../">Back to Pedal Lab</a></p></body>' > _site/score/index.html
+          fi
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

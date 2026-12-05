@@ -1,0 +1,88 @@
+:root {
+  color-scheme: dark;
+  --ink: #0b1214;
+  --panel: #111a1c;
+  --line: #223235;
+  --fog: #e5eeeb;
+  --mute: #8ea6a1;
+  --mint: #5fd3b5;
+  --rose: #f07a6a;
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body, #root { margin: 0; height: 100%; }
+
+body { background: var(--ink); color: var(--fog); }
+
+.app { display: flex; flex-direction: column; min-height: 100%; }
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(11, 18, 20, 0.85);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.back {
+  color: var(--mute);
+  text-decoration: none;
+  font-size: 13px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.back:hover { color: var(--fog); }
+
+.brand { display: flex; flex-direction: column; line-height: 1; }
+.brand-name { font-weight: 700; font-size: 13px; letter-spacing: 0.14em; }
+.brand-sub { font-weight: 600; font-size: 10px; letter-spacing: 0.32em; color: var(--mint); margin-top: 3px; }
+
+.milestone {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--mute);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+
+.workspace { flex: 1; padding: 24px; overflow: auto; }
+
+.paper {
+  max-width: 1100px;
+  margin: 0 auto;
+  background: #fff;
+  color: #1d2422;
+  border-radius: 6px;
+  padding: 36px 32px 28px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+}
+
+.score-title { margin: 0; text-align: center; font: 600 28px/1.2 Georgia, 'Times New Roman', serif; }
+.score-composer { margin: 4px 0 0; text-align: right; font-size: 13px; color: #444; }
+.score-tempo { margin: 0 0 8px; font-size: 13px; color: #444; }
+
+.score-frame { width: 100%; }
+.score-canvas svg { display: block; max-width: 100%; height: auto; }
+
+.score-error {
+  background: #fdecea;
+  color: #8a2a1e;
+  border: 1px solid #f0b8ae;
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 640px) {
+  .workspace { padding: 10px; }
+  .paper { padding: 20px 12px; }
+}
